@@ -1,0 +1,31 @@
+{
+  "name": "aistudio-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets a local LLM consult a stronger online model in Google AI Studio through human-like browser automation via chrome-devtools-mcp.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "aistudio-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "explore": "tsx scripts/explore.ts",
+    "start-chrome": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-chrome.ps1"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "chrome-devtools-mcp": "^1.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

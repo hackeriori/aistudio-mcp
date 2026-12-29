@@ -1,8 +1,8 @@
 import { randomInt, sleep } from "../util/sleep.js";
 
 /**
- * Adds human-like, jittered pauses between browser UI actions so that
- * automation never fires actions back-to-back at machine speed.
+ * 在浏览器 UI 操作之间添加类似人类的、带随机抖动的停顿，
+ * 使自动化绝不会以机器速度连续触发操作。
  */
 export class HumanPacer {
   private lastActionAt = 0;
@@ -12,7 +12,7 @@ export class HumanPacer {
     private readonly maxDelayMs: number,
   ) {}
 
-  /** Wait until at least a random human reaction delay has passed since the last action. */
+  /** 等待自上次操作起至少过去一段随机的人类反应延迟。 */
   async waitTurn(): Promise<void> {
     const delay = randomInt(this.minDelayMs, this.maxDelayMs);
     const elapsed = this.lastActionAt === 0 ? delay : Date.now() - this.lastActionAt;
@@ -24,7 +24,7 @@ export class HumanPacer {
     this.lastActionAt = Date.now();
   }
 
-  /** A one-off natural pause (e.g. after focusing an input before typing). */
+  /** 一次性的自然停顿（例如在输入框获得焦点后、开始输入之前）。 */
   async pause(scale = 1): Promise<void> {
     await sleep(Math.round(randomInt(this.minDelayMs, this.maxDelayMs) * Math.max(0, scale)));
   }

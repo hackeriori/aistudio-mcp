@@ -3,9 +3,9 @@ import path from "node:path";
 import type { LogLevel } from "../logger.js";
 
 /**
- * Policy violation raised before any browser action is attempted.
- * These errors are never swallowed: a policy violation means a bug or a misuse
- * of the bridge, not a flaky page.
+ * 在尝试任何浏览器操作之前抛出的策略违规错误。
+ * 这些错误绝不会被吞掉：策略违规意味着存在 bug 或对桥接器的误用，
+ * 而不是页面不稳定。
  */
 export class PolicyViolationError extends Error {
   readonly rule: string;
@@ -18,20 +18,20 @@ export class PolicyViolationError extends Error {
 }
 
 /**
- * The ONLY chrome-devtools-mcp tools this project is allowed to call.
+ * 本项目唯一允许调用的 chrome-devtools-mcp 工具。
  *
- * Deliberately absent (and therefore impossible to invoke through the bridge):
- *  - evaluate_script / any JS execution in the page (would let us call page APIs)
- *  - network inspection tools (list_network_requests, get_network_request)
- *  - console / performance / memory / lighthouse / emulation / drag tools
- *  - third-party / WebMCP tool discovery (the page must never be able to call tools)
+ * 有意不包含（因此无法通过桥接器调用）：
+ *  - evaluate_script / 任何页面内 JS 执行（否则将允许我们调用页面 API）
+ *  - 网络检查工具（list_network_requests、get_network_request）
+ *  - console / performance / memory / lighthouse / emulation / drag 工具
+ *  - 第三方 / WebMCP 工具发现（页面绝不能具备调用工具的能力）
  *
- * `upload_file` is allowed only for user-supplied media attachments: every
- * path is validated locally (absolute, existing regular file, media extension,
- * size limit) before the browser is asked to pick it in the file chooser.
+ * `upload_file` 仅允许用于用户提供的媒体附件：每个路径都会先在本地校验
+ * （绝对路径、存在的常规文件、媒体扩展名、大小限制），
+ * 然后才会让浏览器在文件选择器中选中它。
  *
- * Everything in this list is either passive observation of the accessibility
- * tree or a human-like input action.
+ * 此列表中的所有工具，要么是对无障碍树的被动观察，
+ * 要么是类人输入操作。
  */
 export const ALLOWED_BRIDGE_TOOLS = [
   "list_pages",
@@ -53,7 +53,7 @@ export type BridgeToolName = (typeof ALLOWED_BRIDGE_TOOLS)[number];
 
 const ALLOWED_TOOL_SET: ReadonlySet<string> = new Set(ALLOWED_BRIDGE_TOOLS);
 
-/** Tools that change page/browser state and therefore need human-like pacing. */
+/** 会改变页面/浏览器状态的工具，因此需要类人的操作节奏。 */
 const UI_TOOLS: ReadonlySet<BridgeToolName> = new Set<BridgeToolName>([
   "new_page",
   "navigate_page",
@@ -66,7 +66,7 @@ const UI_TOOLS: ReadonlySet<BridgeToolName> = new Set<BridgeToolName>([
   "upload_file",
 ]);
 
-/** Exact argument whitelist per tool. Unknown keys are rejected. */
+/** 每个工具的精确参数白名单。未知键会被拒绝。 */
 const ALLOWED_ARGS: Record<BridgeToolName, readonly string[]> = {
   list_pages: [],
   new_page: ["url", "timeout", "background"],
@@ -93,9 +93,9 @@ const MAX_UPLOAD_FILES = 8;
 const MAX_UPLOAD_FILE_BYTES = 500 * 1024 * 1024;
 
 /**
- * Only media (and PDF) files the online model can actually consume are allowed
- * to leave the machine through the browser's file picker. Text/config/source
- * files are rejected so a prompt-injected model cannot exfiltrate secrets.
+ * 只允许在线模型实际能够消费的媒体（及 PDF）文件通过浏览器的
+ * 文件选择器离开本机。文本/配置/源码文件会被拒绝，
+ * 以防被提示词注入的模型泄露机密。
  */
 export const ALLOWED_UPLOAD_EXTENSIONS: ReadonlySet<string> = new Set([
   ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".heic", ".heif", ".avif",
@@ -173,8 +173,8 @@ export function isUiTool(tool: BridgeToolName): boolean {
 }
 
 /**
- * Navigation is restricted to https URLs on explicitly allowed hosts.
- * This blocks javascript:, data:, file:, chrome:// and any non-AI-Studio host.
+ * 导航仅限于明确允许的主机上的 https URL。
+ * 这会阻止 javascript:、data:、file:、chrome:// 以及任何非 AI Studio 主机。
  */
 export function assertNavigationUrlAllowed(rawUrl: string, allowedHosts: readonly string[]): URL {
   let url: URL;
@@ -222,7 +222,7 @@ function assertKey(name: string, value: unknown): void {
   }
 }
 
-/** Full argument validation for every bridge tool call. */
+/** 对每次桥接工具调用进行完整的参数校验。 */
 export function assertBridgeToolArgs(
   tool: BridgeToolName,
   args: Record<string, unknown>,

@@ -19,8 +19,8 @@ export interface ConsultationRecord {
 }
 
 /**
- * Rolling local archive of consultations. This file store is strictly local:
- * nothing here is ever uploaded or exposed to the web page.
+ * 咨询的滚动本地归档。此文件存储严格限定在本地：
+ * 其中的任何内容都不会被上传或暴露给网页。
  */
 export class ConsultationLog {
   private sequence = 0;

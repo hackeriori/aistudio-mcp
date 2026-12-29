@@ -34,7 +34,7 @@ export function classifyPage(view: ParsedSnapshot): PageState {
   return "unknown";
 }
 
-/** Score-based lookup of the prompt composer; ties go to the last match (composer sits at the bottom). */
+/** 基于评分查找提示词输入框；分数相同时取最后一个匹配项（输入框位于页面底部）。 */
 export function findComposer(view: ParsedSnapshot): AxNode | undefined {
   const candidates = view.nodes.filter(
     (node) =>
@@ -70,7 +70,7 @@ export function findNewChatButton(view: ParsedSnapshot): AxNode | undefined {
   return findButton(view, AISTUDIO.newChatButtonNames, ["button", "link", "menuitem"]);
 }
 
-/** True while a just-uploaded attachment is still being processed by AI Studio. */
+/** 当刚上传的附件仍在被 AI Studio 处理时返回 true。 */
 export function isMediaProcessing(view: ParsedSnapshot): boolean {
   return view.nodes.some(
     (node) =>
@@ -80,7 +80,7 @@ export function isMediaProcessing(view: ParsedSnapshot): boolean {
   );
 }
 
-/** True when at least one uploaded attachment chip is visible in the composer. */
+/** 当输入框中至少可见一个已上传附件的标签时返回 true。 */
 export function hasAttachmentChip(view: ParsedSnapshot): boolean {
   return view.nodes.some(
     (node) => node.role === "button" && matchesAny(node.name, AISTUDIO.attachmentRemoveButtonNames),
@@ -88,9 +88,9 @@ export function hasAttachmentChip(view: ParsedSnapshot): boolean {
 }
 
 /**
- * True when the static text shown only in Temporary chat mode is present.
- * The bare "Temporary chat" label is intentionally not used because it also
- * appears as a menu item when more-actions is open in normal mode.
+ * 当仅在“临时聊天”模式下才会出现的静态文本存在时返回 true。
+ * 有意不使用单独的“Temporary chat”标签，因为在普通模式下打开
+ * 更多操作菜单时，它也会作为菜单项出现。
  */
 export function isTemporaryChatOn(view: ParsedSnapshot): boolean {
   return view.nodes.some(
@@ -160,9 +160,9 @@ export function findResponseActionsToolbar(view: ParsedSnapshot): AxNode | undef
 }
 
 /**
- * True when the latest assistant turn has its "Response actions" toolbar,
- * which only appears once generation has finished. A toolbar belonging to an
- * earlier turn is ignored by requiring it to come after the last Model heading.
+ * 当最新的助手轮次出现其“Response actions”工具栏时返回 true，
+ * 该工具栏只在生成结束后出现。通过要求它位于最后一个 Model 标题之后，
+ * 来忽略属于更早轮次的工具栏。
  */
 export function hasCompletedResponse(view: ParsedSnapshot): boolean {
   if (findStopButton(view)) return false;
@@ -173,8 +173,8 @@ export function hasCompletedResponse(view: ParsedSnapshot): boolean {
   ) {
     return true;
   }
-  // Compact snapshots sometimes prune the toolbar; these buttons only appear
-  // on a finished assistant turn.
+  // 精简快照有时会裁剪掉该工具栏；这些按钮只会出现在
+  // 已完成的助手轮次上。
   return view.nodes.some(
     (node) =>
       node.role === "button" &&
@@ -182,7 +182,7 @@ export function hasCompletedResponse(view: ParsedSnapshot): boolean {
   );
 }
 
-/** The combobox in the System instructions overlay showing the active preset name. */
+/** “System instructions”浮层中显示当前预设名称的下拉框。 */
 export function findSystemInstructionsCombobox(view: ParsedSnapshot): AxNode | undefined {
   return findButton(view, [/.+/], ["combobox"]);
 }
@@ -231,14 +231,14 @@ function collectAnswerText(nodes: readonly AxNode[]): string {
       continue;
     }
     if (node.role === "heading") {
-      // Headings carry their text in a child StaticText node; skipping the
-      // heading itself avoids duplicating it. Setting a break keeps sections
-      // separated in the extracted markdown-like text.
+      // 标题的文本位于其子 StaticText 节点中；跳过标题本身
+      // 可避免重复。设置分隔可让提取出的类 Markdown 文本
+      // 中各个段落保持分开。
       if (!matchesAny(node.name, AISTUDIO.modelHeadingNames)) headingBreak = true;
       continue;
     }
-    // A paragraph node usually has no accessible name; its presence is a
-    // boundary between inline StaticText/strong fragments.
+    // 段落节点通常没有无障碍名称；它的存在表示
+    // 行内 StaticText/strong 片段之间的边界。
     if (node.role === "paragraph" || node.role === "listitem" || node.role === "blockquote") {
       if (out && !out.endsWith("\n")) out += "\n";
       continue;
@@ -265,25 +265,25 @@ function collectAnswerText(nodes: readonly AxNode[]): string {
 }
 
 /**
- * Extract the latest assistant answer from a snapshot.
+ * 从快照中提取最新的助手回答。
  *
- * Primary strategy (verified against the live AI Studio a11y tree):
- *  - locate the last `heading "Model •<time>"` that starts the assistant turn,
- *  - stop at the following `toolbar "Response actions"`,
- *  - join the inline StaticText / strong / paragraph / heading nodes, dropping
- *    timestamps, "Thought", and other UI chrome.
+ * 主策略（已在真实的 AI Studio 无障碍树上验证）：
+ *  - 定位开始助手轮次的最后一个 `heading "Model •<time>"`，
+ *  - 在其后的 `toolbar "Response actions"` 处停止，
+ *  - 拼接行内 StaticText / strong / paragraph / heading 节点，丢弃
+ *    时间戳、“Thought”及其他界面杂项。
  *
- * Fallback (while streaming or if the UI changes): find the last echo of our
- * prompt and take text-like nodes after it before the composer.
+ * 回退策略（流式生成中或 UI 变化时）：找到我们提示词的最后回显，
+ * 并取其之后、输入框之前的文本类节点。
  */
 export function extractAnswer(view: ParsedSnapshot, options: { prompt?: string } = {}): string {
   const nodes = view.nodes;
   if (nodes.length === 0) return "";
 
-  // Verified anchors: the last `toolbar "Prompt actions"` closes the user
-  // turn, and the following `toolbar "Response actions"` closes the assistant
-  // turn. Some snapshots also include a `heading "Model •<time>"` at the start
-  // of the assistant turn; take whichever start anchor is later.
+  // 已验证的锚点：最后一个 `toolbar "Prompt actions"` 结束用户轮次，
+  // 其后的 `toolbar "Response actions"` 结束助手轮次。
+  // 有些快照还会在助手轮次开头包含 `heading "Model •<time>"`；
+  // 取两者中靠后的起始锚点。
   const modelIndex = findLastIndex(
     nodes,
     (node) => node.role === "heading" && matchesAny(node.name, AISTUDIO.modelHeadingNames),

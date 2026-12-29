@@ -19,12 +19,12 @@ const SERVER_NAME = "aistudio-mcp";
 const SERVER_VERSION = "0.1.0";
 
 /**
- * Hardening flags passed to the chrome-devtools-mcp child process:
- *  - no in-page JavaScript evaluation (evaluate_script, initScript, javascript: URLs)
- *  - no network / performance / memory tool categories
- *  - no DevTools comments tools, no usage statistics, no CrUX network calls
- * Tool discovery from the page (WebMCP / third-party tools) is off by default and
- * is intentionally never enabled, so the page can never register tools.
+ * 传给 chrome-devtools-mcp 子进程的安全加固参数：
+ *  - 禁止页面内 JavaScript 求值（evaluate_script、initScript、javascript: URL）
+ *  - 禁用 network / performance / memory 工具类别
+ *  - 禁用 DevTools comments 工具、使用统计以及 CrUX 网络请求
+ * 默认关闭且有意永不启用从页面发现工具（WebMCP / 第三方工具），
+ * 因此页面永远无法注册工具。
  */
 const CHILD_SAFETY_ARGS = [
   "--no-javascript-evaluation",
@@ -49,7 +49,7 @@ export interface BridgeResult {
   images: BridgeImage[];
 }
 
-/** Locate the locally installed chrome-devtools-mcp entry script, if present. */
+/** 查找本地安装的 chrome-devtools-mcp 入口脚本（如果存在）。 */
 function resolveLocalServerEntry(): string | undefined {
   try {
     const pkgPath = require.resolve("chrome-devtools-mcp/package.json");
@@ -73,8 +73,8 @@ export function buildChildArgs(cfg: AppConfig): string[] {
   const { bridge } = cfg;
   switch (bridge.connectMode) {
     case "auto":
-      // Reuse the user's everyday Chrome (visible window, real profile/cookies).
-      // Requires Chrome 144+ with remote debugging allowed at chrome://inspect/#remote-debugging.
+      // 复用用户日常使用的 Chrome（可见窗口、真实的配置文件和 Cookie）。
+      // 需要 Chrome 144+，并在 chrome://inspect/#remote-debugging 中允许远程调试。
       args.push("--autoConnect", `--channel=${bridge.channel ?? "stable"}`);
       break;
     case "cdp":
@@ -82,16 +82,16 @@ export function buildChildArgs(cfg: AppConfig): string[] {
       args.push(`--browserUrl=${bridge.cdpUrl}`);
       break;
     case "managed":
-      // Fallback: let chrome-devtools-mcp launch its own Chrome with a project profile.
+      // 回退方案：让 chrome-devtools-mcp 使用项目配置目录启动自己的 Chrome。
       args.push(`--userDataDir=${bridge.userDataDir}`, `--viewport=${bridge.viewport}`);
       if (bridge.headless) args.push("--headless");
       if (bridge.executablePath) args.push(`--executablePath=${bridge.executablePath}`);
       if (bridge.channel) args.push(`--channel=${bridge.channel}`);
       break;
   }
-  // Allow upload_file to reach the user's media files (Downloads / temp /
-  // project / AISTUDIO_UPLOAD_ROOTS). Our own policy enforces the same roots
-  // plus media-only extensions and size limits before any call is made.
+  // 允许 upload_file 访问用户的媒体文件（Downloads / 临时目录 /
+  // 项目目录 / AISTUDIO_UPLOAD_ROOTS）。我们自己的策略在发起任何调用前
+  // 同样会校验这些目录，并额外限制仅允许媒体扩展名和大小限制。
   for (const root of cfg.uploadRoots) {
     args.push(`--workspace=${root}`);
   }
@@ -112,11 +112,11 @@ export function buildChildSpec(cfg: AppConfig): ChildSpec {
   }
   const localEntry = resolveLocalServerEntry();
   if (localEntry) {
-    // Launch the installed entry script with the current Node binary: no shell,
-    // no npx network lookup, deterministic version.
+    // 使用当前 Node 可执行文件直接启动已安装的入口脚本：不经过 shell，
+    // 不触发 npx 网络查询，版本确定。
     return { command: process.execPath, args: [localEntry, ...flags] };
   }
-  // Fallback when the dependency is missing (e.g. a global install without node_modules).
+  // 依赖缺失时的回退方案（例如没有 node_modules 的全局安装）。
   return { command: "npx", args: ["-y", "chrome-devtools-mcp@latest", ...flags] };
 }
 
@@ -146,10 +146,10 @@ function toBridgeResult(raw: unknown): BridgeResult {
 }
 
 /**
- * MCP client for a private chrome-devtools-mcp child process.
+ * 私有 chrome-devtools-mcp 子进程的 MCP 客户端。
  *
- * This is the single choke point between our tool and the browser: every call
- * passes the allowlist in safety/policy.ts and every UI action is paced.
+ * 这是我们的工具与浏览器之间的唯一关卡：每次调用都要经过
+ * safety/policy.ts 的白名单，每个 UI 操作都有节奏控制。
  */
 export class ChromeDevtoolsBridge {
   private client: Client | null = null;
@@ -178,7 +178,7 @@ export class ChromeDevtoolsBridge {
     return this.stderrTail.join("\n");
   }
 
-  /** Natural pause for callers between composite steps (not a bridge tool call). */
+  /** 供调用方在组合步骤之间使用的自然停顿（不是桥接工具调用）。 */
   async naturalPause(scale = 1): Promise<void> {
     await this.pacer.pause(scale);
   }
@@ -231,7 +231,7 @@ export class ChromeDevtoolsBridge {
       try {
         await client.close();
       } catch {
-        // ignore cleanup errors
+        // 忽略清理错误
       }
       throw error;
     }
@@ -239,7 +239,7 @@ export class ChromeDevtoolsBridge {
       try {
         await client.close();
       } catch {
-        // ignore
+        // 忽略
       }
       return;
     }
@@ -249,8 +249,8 @@ export class ChromeDevtoolsBridge {
   }
 
   /**
-   * Call one of the allowlisted chrome-devtools-mcp tools.
-   * Throws PolicyViolationError for anything outside the allowlist.
+   * 调用白名单中的某个 chrome-devtools-mcp 工具。
+   * 对白名单之外的任何调用抛出 PolicyViolationError。
    */
   async callTool(tool: BridgeToolName, args: Record<string, unknown> = {}): Promise<BridgeResult> {
     assertBridgeToolAllowed(tool);
@@ -282,12 +282,12 @@ export class ChromeDevtoolsBridge {
     try {
       await client?.close();
     } catch {
-      // ignore
+      // 忽略
     }
     try {
       await transport?.close();
     } catch {
-      // ignore
+      // 忽略
     }
   }
 }

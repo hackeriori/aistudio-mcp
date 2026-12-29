@@ -26,7 +26,7 @@ export interface Logger {
 }
 
 /**
- * All logs go to stderr. stdout is reserved for MCP JSON-RPC framing.
+ * 所有日志都输出到 stderr。stdout 保留用于 MCP JSON-RPC 消息帧。
  */
 export function createLogger(level: LogLevel, scope = "aistudio-mcp"): Logger {
   const threshold = LEVEL_WEIGHT[level];
@@ -36,7 +36,7 @@ export function createLogger(level: LogLevel, scope = "aistudio-mcp"): Logger {
     try {
       process.stderr.write(line);
     } catch {
-      // stderr may be closed while the host is shutting down; never crash because of logging.
+      // 主机关闭期间 stderr 可能已关闭；绝不能因为记录日志而崩溃。
     }
   };
   const logger: Logger = {

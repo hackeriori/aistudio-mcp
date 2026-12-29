@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Starts a dedicated Chrome for aistudio-mcp with remote debugging enabled.
+  为 aistudio-mcp 启动一个启用了远程调试的专用 Chrome。
 
 .DESCRIPTION
-  Uses the project-local profile (.chrome-profile) so Google sign-in persists
-  while your normal browser profile stays untouched. After starting it, set
-  AISTUDIO_CDP_URL=http://127.0.0.1:<Port> in .env so aistudio-mcp attaches to
-  this Chrome instead of launching its own.
+  使用项目本地的配置文件目录（.chrome-profile），使 Google 登录状态得以保留，
+  同时不影响你正常的浏览器配置文件。启动后，请在 .env 中设置
+  AISTUDIO_CDP_URL=http://127.0.0.1:<Port>，让 aistudio-mcp 附加到
+  这个 Chrome，而不是自行启动一个。
 
 .EXAMPLE
   npm run start-chrome

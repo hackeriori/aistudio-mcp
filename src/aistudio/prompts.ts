@@ -4,12 +4,11 @@ export interface ExpertPromptInput {
 }
 
 /**
- * Prompt sent to the online model.
+ * 发送给在线模型的提示词。
  *
- * The question is sent verbatim: we never wrap it in an "expert advice"
- * template or inject our own instructions. When the user requests a saved
- * system instruction preset, that preset is selected in AI Studio and governs
- * the response on its own.
+ * 问题会原样发送：我们绝不把它包装进“专家建议”模板，也不注入自己的指令。
+ * 当用户请求某个已保存的系统指令预设时，会在 AI Studio 中选中该预设，
+ * 由它自行决定回复。
  */
 export function buildExpertPrompt(input: ExpertPromptInput): string {
   const question = input.question.trim();

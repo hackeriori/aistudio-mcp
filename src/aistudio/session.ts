@@ -42,7 +42,7 @@ export interface PageRef {
   selected: boolean;
 }
 
-/** Parse the "## Pages" text returned by list_pages / new_page. */
+/** 解析 list_pages / new_page 返回的 "## Pages" 文本。 */
 export function parsePages(text: string): PageRef[] {
   const pages: PageRef[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -63,12 +63,19 @@ function isAiStudioPage(page: PageRef): boolean {
 }
 
 export interface AskInput {
+  /** 要回答的聚焦且独立完整的问题。必填；原样发送。 */
   question: string;
+  /**
+   * 专家所需的可选背景信息：相关代码/数据片段、
+   * 约束条件、环境信息、已经尝试过什么以及为何失败。
+   * 追加在问题之后，以空行分隔，同样原样发送。
+   */
   context?: string;
+  /** 等待回答的最长时间（默认为配置的响应超时时间）。 */
   timeoutMs?: number;
-  /** Absolute paths to media/PDF files to attach to the question. */
+  /** 要附加到问题中的媒体/PDF 文件的绝对路径。 */
   attachments?: string[];
-  /** Exact (or unambiguous substring) name of a saved system instruction preset. */
+  /** 已保存的系统指令预设的精确（或无歧义子串）名称。 */
   systemPrompt?: string;
 }
 
@@ -86,13 +93,29 @@ export interface AskResult {
 export type SessionPageState = PageState | "not_open" | "stale";
 
 export interface SessionStatus {
+  /** chrome-devtools-mcp 桥接器是否可达。 */
   bridgeConnected: boolean;
+  /**
+   * AI Studio 自动化标签页的状态：
+   * ready（可发送提问）
+   * generating（正在生成回答）
+   * login_required（未登录）
+   * unknown（加载中或选择器未识别），
+   * not_open（桥接不可用或自动化标签页未打开）、
+   * stale（标签页存在但快照获取失败）。
+   */
   pageState: SessionPageState;
+  /** 本服务器管理的自动化标签页的 pageId；仅当标签页存在时提供。 */
   pageId?: number;
+  /** 该标签页在 list_pages 输出中的标签（页面标题或 URL）；仅当标签页存在时提供。 */
   pageLabel?: string;
+  /** 页面当前 URL；仅当快照获取成功时提供。 */
   pageUrl?: string;
+  /** 页面当前标题；仅当快照获取成功时提供。 */
   pageTitle?: string;
+  /** “临时聊天”当前是否开启（决定对话是否会写入 AI Studio 历史记录）；仅当快照获取成功时提供。 */
   temporaryChat?: boolean;
+  /** 面向调用方的下一步操作提示，如需登录、标签页尚未打开、快照失败原因等。 */
   hint?: string;
 }
 
@@ -102,19 +125,19 @@ export interface StopResult {
 }
 
 /**
- * High-level Google AI Studio session driven ONLY through human-like browser
- * actions (click / type / key press / file picker) and accessibility-tree
- * snapshots. Never calls page APIs or executes JavaScript in the page.
+ * 高层的 Google AI Studio 会话，仅通过类人的浏览器操作
+ * （点击 / 输入 / 按键 / 文件选择器）和无障碍树快照驱动。
+ * 绝不调用页面 API，也不在页面中执行 JavaScript。
  */
 export class AIStudioSession {
   private tail: Promise<void> = Promise.resolve();
   private readonly log: Logger;
   private readonly localLog: ConsultationLog;
   /**
-   * The AI Studio tab this server opened for automation. We only ever operate
-   * on this tab so pre-existing AI Studio tabs of the user are never touched.
-   * pageIds are stable for the lifetime of the chrome-devtools-mcp child and
-   * are never renumbered when other tabs open or close.
+   * 本服务器为自动化而打开的 AI Studio 标签页。我们只操作这个标签页，
+   * 因此绝不会触碰用户已有的 AI Studio 标签页。
+   * pageId 在 chrome-devtools-mcp 子进程的生命周期内保持稳定，
+   * 其他标签页打开或关闭时绝不会重新编号。
    */
   private ownedPageId?: number;
 
@@ -137,9 +160,9 @@ export class AIStudioSession {
     return page;
   }
 
-  // ---------------------------------------------------------------- locking
+  // ---------------------------------------------------------------- 锁定
 
-  /** Serialize consultations so two tool calls never fight over the same tab. */
+  /** 串行化咨询，避免两个工具调用争抢同一个标签页。 */
   private exclusive<T>(fn: () => Promise<T>): Promise<T> {
     const previous = this.tail;
     let release!: () => void;
@@ -149,7 +172,7 @@ export class AIStudioSession {
     return previous.then(fn).finally(release);
   }
 
-  // ------------------------------------------------------------- bridge I/O
+  // ------------------------------------------------------------- 桥接 I/O
 
   private async callOk(tool: BridgeToolName, args: Record<string, unknown> = {}): Promise<BridgeResult> {
     let result: BridgeResult;
@@ -196,11 +219,11 @@ export class AIStudioSession {
     try {
       previousIds = new Set((await this.listPages()).map((candidate) => candidate.pageId));
     } catch {
-      // If listing fails now, new_page will surface the actual error.
+      // 如果此时列举页面失败，new_page 会暴露真正的错误。
     }
     const isNew = (candidate: PageRef): boolean => !previousIds.has(candidate.pageId);
-    // background: true keeps the user's current tab focused/visible; we do all
-    // further work through explicit pageId targeting.
+    // background: true 会让用户当前标签页保持聚焦/可见；
+    // 我们后续所有工作都通过显式指定 pageId 完成。
     const result = await this.callOk("new_page", {
       url: this.cfg.aistudio.url,
       timeout: this.cfg.timing.navTimeoutMs,
@@ -222,7 +245,7 @@ export class AIStudioSession {
     return page;
   }
 
-  // ------------------------------------------------------------------ debug
+  // ------------------------------------------------------------------ 调试
 
   private stamp(tag: string): string {
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -269,7 +292,7 @@ export class AIStudioSession {
     );
   }
 
-  // ----------------------------------------------------------- page readiness
+  // ----------------------------------------------------------- 页面就绪检查
 
   private async pollState(
     pageId: number,
@@ -286,7 +309,7 @@ export class AIStudioSession {
     return { view, state };
   }
 
-  /** Wait while the user signs in (a human task done in the visible Chrome window). */
+  /** 等待用户登录（这是用户在可见的 Chrome 窗口中完成的人工操作）。 */
   private async waitForLogin(pageId: number, view: ParsedSnapshot): Promise<{ view: ParsedSnapshot; state: PageState }> {
     const waitMs = this.cfg.aistudio.loginWaitMs;
     if (waitMs <= 0) return { view, state: "login_required" };
@@ -337,8 +360,8 @@ export class AIStudioSession {
         timeout: this.cfg.timing.navTimeoutMs,
       });
     }
-    // Every browser call addresses this tab explicitly by pageId, so the tab
-    // never needs to be selected or brought to the front.
+    // 每次浏览器调用都通过 pageId 显式指定该标签页，
+    // 因此该标签页从不需要被选中或带到前台。
     const pageId = page.pageId;
 
     let { view, state } = await this.pollState(pageId, Date.now() + this.cfg.timing.navTimeoutMs, (s) => s !== "unknown");
@@ -359,7 +382,7 @@ export class AIStudioSession {
     return { page, view, state };
   }
 
-  // ------------------------------------------------------------- fresh chat
+  // ------------------------------------------------------------- 新聊天
 
   private async startFreshChat(page: PageRef, view: ParsedSnapshot): Promise<{ view: ParsedSnapshot; state: PageState }> {
     const navDeadline = () => Date.now() + this.cfg.timing.navTimeoutMs;
@@ -395,11 +418,11 @@ export class AIStudioSession {
     return afterNav;
   }
 
-  // ------------------------------------------------------ run settings / UI
+  // ------------------------------------------------------ 运行设置 / UI
 
   /**
-   * Reset run settings to clear any previously applied saved system instruction
-   * and reset Media resolution, without deleting saved presets.
+   * 重置运行设置，以清除之前应用的已保存系统指令、
+   * 并重置媒体分辨率，同时不删除已保存的预设。
    */
   private async resetRunSettings(pageId: number): Promise<ParsedSnapshot> {
     const view = await this.snapshot(pageId);
@@ -411,7 +434,7 @@ export class AIStudioSession {
     return this.snapshot(pageId);
   }
 
-  /** Ensure Temporary chat is ON; toggle it through the more-actions menu if not. */
+  /** 确保“临时聊天”处于开启状态；若未开启，则通过更多操作菜单切换。 */
   private async ensureTemporaryChat(pageId: number, view: ParsedSnapshot): Promise<ParsedSnapshot> {
     if (isTemporaryChatOn(view)) {
       this.log.info("Temporary chat is already on");
@@ -453,7 +476,7 @@ export class AIStudioSession {
     return after;
   }
 
-  /** Dismiss a stale Angular Material overlay without changing page state. */
+  /** 关闭残留的 Angular Material 浮层，且不改变页面状态。 */
   private async dismissOverlay(pageId: number): Promise<void> {
     try {
       await this.callOk("press_key", { pageId, key: "Escape" });
@@ -464,9 +487,9 @@ export class AIStudioSession {
   }
 
   /**
-   * Select one of the user's saved system instruction presets by name.
-   * Only dropdown selection is performed: custom system instructions are
-   * never typed or created. CDK overlay timing is retried with a fresh snapshot.
+   * 按名称选择用户已保存的系统指令预设之一。
+   * 只执行下拉菜单选择：绝不会输入或创建自定义系统指令。
+   * CDK 浮层的时机问题会通过重新获取快照来重试。
    */
   private async applySystemPrompt(pageId: number, name: string): Promise<ParsedSnapshot> {
     const normalized = name.trim().toLowerCase();
@@ -525,7 +548,7 @@ export class AIStudioSession {
             ? `Available presets: ${available}`
             : "Open the System instructions panel in AI Studio to check your saved presets. Only saved presets can be selected; custom instructions are never typed.",
         );
-        // The option may not be exposed in the a11y tree yet; reopen and retry.
+        // 该选项可能尚未出现在无障碍树中；重新打开并重试。
         await this.dismissOverlay(pageId);
         continue;
       }
@@ -557,7 +580,7 @@ export class AIStudioSession {
     throw lastError ?? new AIStudioError("SYSTEM_PROMPT_FAILED", `Could not select system instruction "${name}".`);
   }
 
-  /** Close the System instructions overlay and verify that it is gone. */
+  /** 关闭“System instructions”浮层并确认它已消失。 */
   private async closeSystemInstructionsPanel(pageId: number, name: string): Promise<ParsedSnapshot> {
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       const view = await this.snapshot(pageId);
@@ -579,7 +602,7 @@ export class AIStudioSession {
     );
   }
 
-  /** Set "Media resolution" to High (used whenever the question has attachments). */
+  /** 将“媒体分辨率”设为高（当问题带有附件时使用）。 */
   private async setMediaResolutionHigh(pageId: number): Promise<string | undefined> {
     let view = await this.snapshot(pageId);
     const advanced = findAdvancedSettingsButton(view);
@@ -621,7 +644,7 @@ export class AIStudioSession {
     return value;
   }
 
-  /** Upload media files through the browser's native file picker and wait until ready. */
+  /** 通过浏览器原生文件选择器上传媒体文件，并等待其就绪。 */
   private async uploadAttachments(pageId: number, filePaths: string[]): Promise<ParsedSnapshot> {
     const maxAttempts = 3;
     let lastError: AIStudioError | undefined;
@@ -638,7 +661,7 @@ export class AIStudioSession {
         );
       }
       await this.clickNode(pageId, attachButton, "attachment button");
-      // Give the Angular Material CDK menu enough time to become interactive.
+      // 给 Angular Material CDK 菜单足够的时间变为可交互状态。
       await sleep(750);
       const menuView = await this.snapshot(pageId, true);
       const uploadItem = findUploadFilesMenuItem(menuView);
@@ -648,14 +671,14 @@ export class AIStudioSession {
         await this.dismissOverlay(pageId);
         continue;
       }
-      // upload_file accepts the uid of a proxy element that opens a file chooser.
+      // upload_file 接受一个会打开文件选择器的代理元素的 uid。
       this.log.info("uploading attachments through the file picker", { attempt, count: filePaths.length });
       try {
         await this.callOk("upload_file", { pageId, uid: uploadItem.uid, filePaths });
       } catch (error) {
         if (!(error instanceof AIStudioError) || error.code !== "BRIDGE_ERROR" || attempt === maxAttempts) throw error;
-        // The proxy click can time out while the CDK overlay is still animating.
-        // Reset the menu and retry with a fresh uid before giving up.
+        // 代理元素点击可能在 CDK 浮层仍在播放动画时超时。
+        // 放弃前先重置菜单，并用新的 uid 重试。
         lastError = error;
         this.log.warn("upload_file failed; closing menu and retrying", { attempt, message: errorMessage(error) });
         const afterFailure = await this.snapshot(pageId, true);
@@ -688,11 +711,10 @@ export class AIStudioSession {
     );
   }
 
-  // --------------------------------------------------------------- answering
+  // --------------------------------------------------------------- 回答
 
   /**
-   * Consult the online model with one question. Serialized: concurrent calls
-   * queue up.
+   * 向在线模型咨询一个问题。串行执行：并发调用会排队。
    */
   async ask(input: AskInput): Promise<AskResult> {
     return this.exclusive(async () => {
@@ -705,7 +727,7 @@ export class AIStudioSession {
       const attachments = input.attachments?.map((item) => item.trim()).filter(Boolean) ?? [];
       if (attachments.length > 0) assertUploadPaths(attachments, this.cfg.uploadRoots);
       const systemPrompt = input.systemPrompt?.trim() || undefined;
-      // The question is sent verbatim: no wrapper, no injected instructions.
+      // 问题原样发送：无包装，不注入任何指令。
       const prompt = buildExpertPrompt({ question, context });
 
       let activePageId: number | undefined;
@@ -735,8 +757,8 @@ export class AIStudioSession {
           }
         }
 
-        // Clean run settings first so a previous system prompt never leaks into
-        // an unrelated question; Reset default settings does not delete presets.
+        // 先清理运行设置，避免之前的系统提示词泄露到无关问题中；
+        // “恢复默认设置”不会删除已保存的预设。
         if (!systemPrompt) {
           view = await this.resetRunSettings(page.pageId);
         }
@@ -765,14 +787,14 @@ export class AIStudioSession {
           );
         }
 
-        // Write the whole prompt in one shot, like pasting it into the composer.
+        // 一次性写入整个提示词，就像粘贴到输入框中一样。
         this.log.info("writing prompt into the AI Studio composer (single write)", { chars: prompt.length });
         await this.callOk("click", { pageId: page.pageId, uid: composer.uid });
         await this.bridge.naturalPause(0.5);
         await this.callOk("type_text", { pageId: page.pageId, text: prompt });
         await this.bridge.naturalPause(0.8);
 
-        // Submit: click the Send button when available, otherwise press Enter.
+        // 提交：有可用的发送按钮就点击它，否则按 Enter。
         const beforeSend = await this.snapshot(page.pageId);
         const sendButton = findSendButton(beforeSend);
         if (sendButton?.uid) {
@@ -841,8 +863,8 @@ export class AIStudioSession {
     while (Date.now() < deadline) {
       let view: ParsedSnapshot | undefined;
       try {
-        // Verbose snapshots keep the Prompt/Response actions toolbars and the
-        // full text nodes, which compact snapshots sometimes prune.
+        // 详细快照会保留 Prompt/Response actions 工具栏以及
+        // 完整的文本节点，而精简快照有时会裁剪掉这些内容。
         view = await this.snapshot(pageId, true);
         lastSnapshotError = undefined;
       } catch (error) {
@@ -864,9 +886,8 @@ export class AIStudioSession {
         const stableFor = Date.now() - lastChangeAt;
         const generating = state === "generating";
 
-        // Only return once the current assistant turn has its Response actions
-        // toolbar: streaming answers already contain partial text and would
-        // otherwise be mistaken for a finished answer.
+        // 只有当前助手轮次出现其 Response actions 工具栏后才返回：
+        // 流式回答已包含部分文本，否则会被误判为已完成的回答。
         if (lastAnswer && !generating && hasCompletedResponse(view) && stableFor >= cfg.settleMs) {
           return lastAnswer;
         }
@@ -914,7 +935,7 @@ export class AIStudioSession {
     return true;
   }
 
-  // ------------------------------------------------------------------ public
+  // ------------------------------------------------------------------ 公共方法
 
   async stop(): Promise<StopResult> {
     return this.exclusive(async () => {

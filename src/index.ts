@@ -22,12 +22,12 @@ async function main(): Promise<void> {
     try {
       await server.close();
     } catch {
-      // ignore close errors during shutdown
+      // 关闭过程中忽略关闭错误
     }
     try {
       await bridge.close();
     } catch {
-      // ignore close errors during shutdown
+      // 关闭过程中忽略关闭错误
     }
   };
 

@@ -1,16 +1,15 @@
 /**
- * Parser for chrome-devtools-mcp `take_snapshot` output.
+ * chrome-devtools-mcp `take_snapshot` 输出的解析器。
  *
- * The snapshot is a text rendering of Chrome's accessibility tree, one node
- * per line, e.g.:
+ * 快照是 Chrome 无障碍树的文本渲染，每行一个节点，例如：
  *
  *   uid=1_0 RootWebArea "Google AI Studio" url="https://aistudio.google.com/"
  *     uid=1_1 button "Send"
  *     uid=1_2 textbox "Type something"
  *       uid=1_3 "hello"
  *
- * Roles are omitted for StaticText nodes. uids are opaque strings assigned by
- * chrome-devtools-mcp and only valid for the page state they were taken from.
+ * StaticText 节点会省略角色。uid 是由 chrome-devtools-mcp 分配的不透明字符串，
+ * 仅对采集快照时的页面状态有效。
  */
 
 export type AxAttrValue = string | true;
@@ -26,9 +25,9 @@ export interface AxNode {
 
 export interface ParsedSnapshot {
   nodes: AxNode[];
-  /** Document URL reported on the RootWebArea node, if present. */
+  /** RootWebArea 节点上报告文档 URL（如果存在）。 */
   url?: string;
-  /** Document title (RootWebArea accessible name), if present. */
+  /** 文档标题（RootWebArea 的无障碍名称），如果存在。 */
   title?: string;
   raw: string;
 }
@@ -39,10 +38,9 @@ const ATTR_RE = /([A-Za-z_][A-Za-z0-9_-]*)(?:="([^"]*)")?/g;
 
 function takeName(rest: string): { name?: string; rest: string } {
   if (!rest.startsWith('"')) return { rest };
-  // Scan for the closing quote of the accessible name. A name ends at the
-  // first unescaped quote followed by whitespace or end-of-line; attributes
-  // such as `expandable` (no `=`) may follow the name, so matching up to the
-  // next `key=` would swallow the entire rest of the line.
+  // 扫描无障碍名称的结束引号。名称结束于第一个后跟空白或行尾的
+  // 未转义引号；名称之后可能跟着诸如 `expandable`（没有 `=`）的属性，
+  // 因此如果一直匹配到下一个 `key=`，会把该行剩余内容全部吞掉。
   let name = "";
   for (let i = 1; i < rest.length; i += 1) {
     const ch = rest[i];
@@ -70,7 +68,7 @@ export function parseSnapshotLine(line: string): AxNode | undefined {
   const indent = (indentMatch[1] ?? "").length;
   let rest = (indentMatch[2] ?? "").trimEnd();
   if (!rest) return undefined;
-  if (rest.startsWith("#")) return undefined; // markdown headers such as "## Latest page snapshot"
+  if (rest.startsWith("#")) return undefined; // Markdown 标题，例如 "## Latest page snapshot"
 
   let uid: string | undefined;
   let role: string | undefined;
@@ -136,7 +134,7 @@ export function parseSnapshot(text: string): ParsedSnapshot {
   return { nodes, url, title, raw: text };
 }
 
-/** Text-ish content nodes: StaticText (no role) and structural text roles. */
+/** 文本类内容节点：StaticText（无角色）以及结构化文本角色。 */
 export function isTextLikeNode(node: AxNode): boolean {
   if (!node.name) return false;
   if (node.role === undefined || node.role === "StaticText") return true;

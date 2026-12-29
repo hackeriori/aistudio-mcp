@@ -1,9 +1,9 @@
 /**
- * Exploration CLI for studying the Google AI Studio page through the same
- * hardened bridge used by the MCP server (allowlisted tools only, human pacing,
- * no page JavaScript execution).
+ * 用于研究 Google AI Studio 页面的探索 CLI，通过与 MCP 服务器相同的
+ * 加固桥接器运行（仅允许白名单工具、类人操作节奏、
+ * 不执行页面 JavaScript）。
  *
- * Usage:
+ * 用法：
  *   npm run explore -- pages
  *   npm run explore -- open [url]
  *   npm run explore -- goto <pageId> <url>
@@ -100,9 +100,9 @@ async function main(): Promise<void> {
       }
 
       case "clicktext": {
-        // Snapshot + locate by accessible-name substring + click in one process,
-        // so exploration scripts do not depend on unstable snapshot uid numbers.
-        // Add --verbose to include options/nodes a compact snapshot prunes.
+        // 在一个进程内完成快照、按无障碍名称子串定位并点击，
+        // 这样探索脚本就不依赖不稳定的快照 uid 编号。
+        // 加上 --verbose 可包含精简快照会裁剪掉的选项/节点。
         const pageId = requirePageId(rest[0], "clicktext <pageId> [--verbose] <name substring...>");
         const verbose = rest.includes("--verbose");
         const needle = rest.slice(1).filter((w) => w !== "--verbose").join(" ").toLowerCase();
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
       }
 
       case "uploadtext": {
-        // Snapshot + locate by accessible-name substring + upload in one process.
+        // 在一个进程内完成快照、按无障碍名称子串定位并上传。
         const pageId = requirePageId(rest[0], "uploadtext <pageId> <name substring> <file> [file...]");
         const needle = rest[1]?.toLowerCase();
         const filePaths = rest.slice(2);
@@ -278,8 +278,8 @@ async function main(): Promise<void> {
       }
 
       case "batch": {
-        // Run a list of commands in one chrome-devtools-mcp process so uids from
-        // a snapshot stay valid for click/type and pageIds do not get renumbered.
+        // 在一个 chrome-devtools-mcp 进程中运行一组命令，
+        // 这样快照中的 uid 对 click/type 持续有效，pageId 也不会被重新编号。
         const scriptFile = rest[0];
         if (!scriptFile) throw new Error("Usage: batch <scriptFile>");
         const content = await fs.readFile(scriptFile, "utf8");

@@ -1,7 +1,7 @@
 export const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 
-/** Inclusive random integer in [min, max]; order-safe. */
+/** 返回 [min, max] 闭区间内的随机整数；不要求参数顺序。 */
 export function randomInt(min: number, max: number): number {
   const lo = Math.ceil(Math.min(min, max));
   const hi = Math.floor(Math.max(min, max));

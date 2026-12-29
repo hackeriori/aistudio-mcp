@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { LogLevel } from "./logger.js";
 
-/** Project root, both when running from src/ (tsx) and from dist/ (compiled). */
+/** 项目根目录，无论是在 src/（tsx）还是 dist/（编译后）中运行都适用。 */
 export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export type ConnectMode = "auto" | "cdp" | "managed";
@@ -13,33 +13,33 @@ export interface AppConfig {
   logLevel: LogLevel;
   bridge: {
     /**
-     * How the bridge reaches a browser:
-     *  - "auto"    (default) reuse the user's everyday Chrome via chrome-devtools-mcp --autoConnect
-     *  - "cdp"     attach to a running Chrome with remote debugging via AISTUDIO_CDP_URL
-     *  - "managed" launch a separate Chrome with the project profile
+     * 桥接器连接浏览器的方式：
+     *  - "auto"    （默认）通过 chrome-devtools-mcp --autoConnect 复用用户日常使用的 Chrome
+     *  - "cdp"     通过 AISTUDIO_CDP_URL 附加到已开启远程调试的 Chrome
+     *  - "managed" 使用项目配置目录启动一个独立的 Chrome
      */
     connectMode: ConnectMode;
-    /** Only for connectMode "cdp": e.g. http://127.0.0.1:9333 */
+    /** 仅用于 connectMode "cdp"：例如 http://127.0.0.1:9333 */
     cdpUrl?: string;
-    /** Chrome channel for "auto" (default stable) or "managed" (optional). */
+    /** "auto"（默认 stable）或 "managed"（可选）使用的 Chrome 频道。 */
     channel?: string;
-    /** Persistent Chrome profile used only when the bridge launches Chrome itself ("managed"). */
+    /** 仅在桥接器自行启动 Chrome（"managed"）时使用的持久化 Chrome 配置目录。 */
     userDataDir: string;
-    /** Only for "managed"; the bridge never forces headless by default. */
+    /** 仅用于 "managed"；桥接器默认从不强制使用无头模式。 */
     headless: boolean;
     viewport: string;
     executablePath?: string;
     extraArgs: string[];
-    /** Override the chrome-devtools-mcp command line (e.g. "npx -y chrome-devtools-mcp@latest"). */
+    /** 覆盖 chrome-devtools-mcp 命令行（例如 "npx -y chrome-devtools-mcp@latest"）。 */
     commandOverride?: string;
     requestTimeoutMs: number;
   };
   aistudio: {
     url: string;
     allowedHosts: string[];
-    /** How long to wait for a human to finish signing in before failing the tool call. 0 = fail immediately. */
+    /** 在工具调用失败前，等待人工完成登录的最长时间。0 = 立即失败。 */
     loginWaitMs: number;
-    /** Start from an empty chat for each consultation. */
+    /** 每次咨询都从一个空的聊天开始。 */
     freshChatPerAsk: boolean;
   };
   timing: {
@@ -60,18 +60,18 @@ export interface AppConfig {
     saveSnapshotOnError: boolean;
     saveScreenshotOnError: boolean;
   };
-  /** Local archive of consultations (rolling, never sent to the web page). */
+  /** 本地咨询归档（滚动保留，绝不发送到网页）。 */
   localLog: {
     dir: string;
     retention: number;
   };
-  /** Directories from which media attachments may be picked in the browser. */
+  /** 允许在浏览器中选择媒体附件的目录。 */
   uploadRoots: string[];
   behavior: {
     autoOpenPage: boolean;
-    /** Ensure Temporary chat is ON before every question (default true). */
+    /** 在每次提问前确保“临时聊天”已开启（默认 true）。 */
     requireTemporaryChat: boolean;
-    /** Set Media resolution to High whenever the question has attachments. */
+    /** 当问题带有附件时，将媒体分辨率设为“高”。 */
     highMediaResolutionForAttachments: boolean;
   };
 }
@@ -80,10 +80,10 @@ function loadDotEnv(): void {
   const envPath = path.join(PACKAGE_ROOT, ".env");
   if (!fs.existsSync(envPath)) return;
   try {
-    // Node >= 20.12: built-in .env loader. Existing environment variables win.
+    // Node >= 20.12：内置 .env 加载器。已有的环境变量优先。
     process.loadEnvFile(envPath);
   } catch {
-    // A malformed .env should not prevent the server from starting with defaults.
+    // 格式错误的 .env 不应阻止服务器使用默认配置启动。
   }
 }
 
@@ -127,7 +127,7 @@ function parseList(raw: string | undefined, separators: RegExp = /\s+/): string[
       const parsed: unknown = JSON.parse(trimmed);
       if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean);
     } catch {
-      // fall through to separator splitting
+      // 回退到按分隔符拆分
     }
   }
   return trimmed.split(separators).map((item) => item.trim()).filter(Boolean);
@@ -158,9 +158,9 @@ export function loadConfig(): AppConfig {
     throw new Error("AISTUDIO_CONNECT_MODE=cdp requires AISTUDIO_CDP_URL (e.g. http://127.0.0.1:9333)");
   }
 
-  // chrome-devtools-mcp restricts local file access to its workspace roots.
-  // We always pass the same roots to the child so upload_file can reach the
-  // user's media files; policy.ts additionally enforces them on our side.
+  // chrome-devtools-mcp 将其本地文件访问限制在其工作区根目录内。
+  // 我们始终把相同的根目录传给子进程，以便 upload_file 能访问用户的
+  // 媒体文件；policy.ts 还会在我们这一侧对这些目录进行校验。
   const defaultUploadRoots = [
     path.join(os.homedir(), "Downloads"),
     os.tmpdir(),
